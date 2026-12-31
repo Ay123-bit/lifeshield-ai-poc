@@ -9,6 +9,7 @@ A small life-insurance policy explainer PoC. The Vue 3 frontend uploads a text-b
 - **JavaScript / Vue.js:** responsive chat interface, document upload, interactive Q&A, source excerpts, loading and error states.
 - **Python:** FastAPI API, PDF/text extraction, request validation, provider integration, simple offline demo behavior.
 - **Generative AI:** Google AI Studio (Gemini), Azure OpenAI, or OpenAI-compatible chat completions; provider secrets remain on the API server.
+- **Data science and machine learning:** policy clauses are cleaned, segmented, classified with a small supervised Multinomial Naive Bayes model trained on synthetic examples, then summarized with category counts and shares. Uploaded policy text is analyzed in memory and is never added to model training.
 - **Cloud-ready packaging:** separate frontend and backend Docker images, Compose for local orchestration, and deployment notes for Azure and AWS.
 
 ## Run locally
@@ -123,16 +124,20 @@ Use the same two containers in both clouds. Keep the API private to the web serv
 
 For the deployed AWS Free plan demo, build the Vue bundle with `npm run build` and run `deploy/aws/deploy-lambda-free.ps1`. It serves the frontend with an HTTPS Lambda Function URL and proxies `/api/*` to the existing Azure web app. The Gemini key stays in Azure. The script refuses to deploy unless AWS reports an active Free plan. AWS Free plan eligibility and duration can change; review the current plan before deployment.
 
+To deploy policy analytics and ML updates to the existing Azure API app, make sure Docker Desktop is running and the Azure CLI is signed into the intended subscription, then run `deploy/azure/deploy-analytics-api.ps1`. It updates the existing API Container App and checks `/api/analyze-policy`; it does not create new Azure resources. The frontend must also be rebuilt and redeployed so the **Analyze clauses** control appears in the hosted UI.
+
 ## API overview
 
 - `GET /api/health` — status and active provider mode.
 - `GET /api/sample-policy` — fictional sample document.
 - `POST /api/extract` — multipart `.pdf` or `.txt` upload, up to 5 MB.
 - `POST /api/ask` — JSON `{ "question", "policy_text", "history" }`.
+- `POST /api/analyze-policy` — JSON `{ "policy_text" }`; returns clause labels, confidence estimates, counts and category shares.
 
 ## Current PoC limits
 
 - PDF text extraction only; scanned/image PDFs need OCR.
 - Demo mode uses keyword overlap, not an AI model, and is for UX demonstration.
 - The API currently accepts up to 50,000 characters per policy and keeps no persistent document store.
+- Clause labels are an educational prototype trained on a small synthetic sample set. Review results against the issued contract; they are not underwriting, eligibility, or financial decisions.
 - Add authentication, rate limits, audit/log redaction, malware scanning, and stronger document-grounding evaluation before handling real customer data.

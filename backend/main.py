@@ -12,6 +12,7 @@ from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
+from backend.policy_analytics import analyze_policy
 
 load_dotenv()
 
@@ -45,6 +46,9 @@ class AskRequest(BaseModel):
     question: str = Field(min_length=2, max_length=1200)
     policy_text: str = Field(min_length=20, max_length=50000)
     history: list[HistoryMessage] = Field(default_factory=list, max_length=8)
+
+class AnalyzePolicyRequest(BaseModel):
+    policy_text: str = Field(min_length=20, max_length=50000)
 
 def system_prompt(policy: str) -> str:
     return (
@@ -141,6 +145,13 @@ async def extract(file: UploadFile = File(...)):
 def ask(body: AskRequest):
     result = call_ai(body.question, body.policy_text, body.history)
     return result or local_answer(body.question, body.policy_text)
+
+@app.post("/api/analyze-policy")
+def analyze_policy_endpoint(body: AnalyzePolicyRequest):
+    result = analyze_policy(body.policy_text)
+    if result["total_clauses"] == 0:
+        raise HTTPException(400, "No readable policy clauses found to analyze.")
+    return result
 
 if (DIST_DIR / "index.html").is_file():
     app.mount("/assets", StaticFiles(directory=DIST_DIR / "assets"), name="assets")
