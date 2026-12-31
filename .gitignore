@@ -1,0 +1,12 @@
+node_modules/
+dist/
+work/
+.venv/
+__pycache__/
+.env
+.env.*
+!.env.example
+*.py[cod]
+*.pem
+*.key
+.aws/
